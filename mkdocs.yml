@@ -28,3 +28,6 @@ nav:
   - Sub-websites1: content.md
   - Sub-websites2: catalogue.md
   - Sub-websites3: sub-websites.md
+
+extra_css:
+  - stylesheets/extra.css

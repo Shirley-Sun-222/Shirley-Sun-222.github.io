@@ -1,0 +1,10 @@
+.md-header__option {
+  order: 3;
+  margin-left: 0.4rem;
+}
+
+.md-header__source,
+.md-header__button[for="__search"],
+.md-search {
+  order: 2;
+}
