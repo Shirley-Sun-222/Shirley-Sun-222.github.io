@@ -9,9 +9,22 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light
 
 nav:
   - Homepage: index.md
-  - Content: content.md
-  - Catalogue: catalogue.md
-  - Sub-websites: sub-websites.md
+  - Sub-websites1: content.md
+  - Sub-websites2: catalogue.md
+  - Sub-websites3: sub-websites.md
