@@ -1,0 +1,17 @@
+site_name: Shirley's NoteBook
+site_description: Welcome to Shirley's NoteBook
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+nav:
+  - Homepage: index.md
+  - Content: content.md
+  - Catalogue: catalogue.md
+  - Sub-websites: sub-websites.md
