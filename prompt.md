@@ -1,79 +1,92 @@
-# GitHub Pages Deployment Prompt
+# GitHub Pages Deployment Guide
 
 ## Goal
-Use this prompt in a new Claude Code session in another working directory to set up and deploy a static site to GitHub Pages.
+This repository is an MkDocs project. Codex should use the repository skill `$deploy-github-pages` to validate and publish it safely.
 
 ## Reusable prompt
 
 ```md
-I have a static website project in this folder. Help me deploy it to GitHub Pages.
+I have an MkDocs website project in this folder. Use $deploy-github-pages to help me deploy it to GitHub Pages.
 
 Please do the following:
 1. Check whether this folder is already a git repository.
 2. Check whether GitHub CLI (`gh`) is installed.
-3. If `gh` is not installed, install it.
+3. If `gh` is not installed, explain the supported installation option for my platform and ask before installing it.
 4. Check whether I am authenticated with GitHub CLI.
 5. If not authenticated, tell me exactly how to run `gh auth login` in this session.
-6. Create a new GitHub repository for this project.
-7. Commit all current project files with an appropriate commit message if needed.
-8. Push the project to GitHub.
+6. Ask for approval before creating a new GitHub repository for this project.
+7. Review the diff, run the strict MkDocs build, and ask before committing if a commit is requested.
+8. Ask for approval immediately before pushing the project to GitHub.
 9. Rename the default branch to `main` if needed.
-10. Enable GitHub Pages from the `main` branch root.
+10. Configure GitHub Pages to use GitHub Actions, not the `main` branch root.
 11. Tell me the final GitHub repository URL and the live GitHub Pages URL.
 
-Assume this is a simple static site with files like `index.html`, CSS, JS, and images.
-Be careful with actions that affect my GitHub account, and ask before doing anything irreversible.
+Treat `docs/` and `mkdocs.yml` as source and `site/` as generated output.
+Be careful with actions that affect my GitHub account, and ask before every external write.
 ```
 
 ## Short version
 
 ```md
-Help me publish this static site to GitHub Pages: check git, install `gh` if missing, authenticate GitHub CLI, create a repo, commit, push, switch to `main`, enable Pages from `/ (root)`, and give me the final URLs.
+Use $deploy-github-pages to validate this MkDocs site, check git and `gh`, then, after approval, create or connect a repository, push `main`, configure Pages for GitHub Actions, and report the final URLs.
 ```
 
 ## Good command flow
 
 If you want to do it manually in a terminal, this is the usual sequence:
 
-### 1. Initialize git if needed
+### 1. Check or initialize git
 
 ```bash
+git status
 git init
-git add .
-git commit -m "Initial site commit"
 ```
 
-### 2. Rename branch to `main`
+Run `git init` only if `git status` reports that the folder is not a repository.
+
+### 2. Build the MkDocs site
 
 ```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m mkdocs build --strict
+```
+
+### 3. Review and commit the verified source
+
+```bash
+git diff
+git status --short
+git add <reviewed-files>
+git commit -m "chore: prepare MkDocs site for GitHub Pages"
 git branch -M main
 ```
 
-### 3. Authenticate GitHub CLI
+### 4. Authenticate GitHub CLI
 
 ```bash
 gh auth login
 ```
 
-In Claude Code, run it as:
-
-```bash
-! gh auth login
-```
-
-### 4. Create the GitHub repository and push
+### 5. Create the GitHub repository and push
 
 ```bash
 gh repo create my-site --public --source . --remote origin --push
 ```
 
-### 5. Enable GitHub Pages from `main`
+### 6. Configure GitHub Pages for Actions
 
 ```bash
-gh api --method POST repos/<username>/<repo>/pages -f source[branch]=main -f source[path]=/
+gh api --method POST repos/<username>/<repo>/pages -f build_type=workflow
 ```
 
-### 6. Check Pages settings
+If Pages already exists with another source, update it:
+
+```bash
+gh api --method PUT repos/<username>/<repo>/pages -f build_type=workflow
+```
+
+### 7. Check Pages settings
 
 ```bash
 gh api repos/<username>/<repo>/pages
@@ -101,23 +114,17 @@ If the repository name is exactly `<username>.github.io`, the URL is:
 https://<username>.github.io/
 ```
 
-## Common Claude Code prefixes and commands
+## Useful commands
 
-### Run a terminal command in-session
-
-```bash
-! <command>
-```
-
-Examples:
+Run commands without a Claude-specific `!` prefix:
 
 ```bash
-! gh auth login
-! git status
-! git remote -v
+gh auth login
+git status
+git remote -v
 ```
 
-### Useful things to ask Claude in a new session
+### Useful things to ask Codex in a new task
 
 ```md
 Check whether this project is already deployed to GitHub Pages.
@@ -128,7 +135,7 @@ Create a new GitHub repository for this folder and push the site.
 ```
 
 ```md
-Enable GitHub Pages for this repo from the main branch root.
+Configure GitHub Pages for this repo to deploy through GitHub Actions.
 ```
 
 ```md
@@ -148,11 +155,11 @@ Tell me the exact GitHub Pages URL for this repository.
 - GitHub repo created
 - `origin` remote set
 - Branch is `main`
-- GitHub Pages enabled from `/ (root)`
+- GitHub Pages build source set to GitHub Actions
 - Live URL verified
 
 ## Notes
 
-- For a plain static site, `index.html` should exist in the published root.
+- The workflow builds `docs/` into `site/` and uploads that generated directory.
 - Relative paths like `css/styles.css` and `about.html` are best for GitHub Pages.
 - After enabling Pages, the first deployment may take a short time to build.

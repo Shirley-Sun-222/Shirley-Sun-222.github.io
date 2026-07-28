@@ -29,5 +29,8 @@ nav:
   - Sub-websites2: catalogue.md
   - Sub-websites3: sub-websites.md
 
+exclude_docs: |
+  /codex-migration.md
+
 extra_css:
   - stylesheets/extra.css

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deploy GitHub Pages"
+  short_description: "Build and safely publish this MkDocs site"
+  default_prompt: "Use $deploy-github-pages to validate and publish this MkDocs site to GitHub Pages."
