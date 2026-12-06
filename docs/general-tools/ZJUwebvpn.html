@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<!--
+Based on FFFold/ZJUwebVPN-decode, declared MIT in the upstream README.
+Source: https://github.com/FFFold/ZJUwebVPN-decode/tree/a78cb8eee92092f0aa7199f4bea47d200973b0b7
+Local changes: safely render and wrap status text, and handle clipboard failures.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZJU WebVPN 编解码工具</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+.container { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.1); width: 100%; max-width: 720px; padding: 32px; }
+h1 { font-size: 20px; margin-bottom: 24px; color: #1a1a1a; }
+.tabs { display: flex; gap: 0; margin-bottom: 20px; background: #f0f0f0; border-radius: 8px; overflow: hidden; }
+.tab { flex: 1; padding: 10px; border: none; background: transparent; cursor: pointer; font-size: 14px; font-weight: 500; transition: .2s; }
+.tab.active { background: #1a73e8; color: #fff; }
+.tab:hover:not(.active) { background: #e0e0e0; }
+.panel { display: none; }
+.panel.active { display: block; }
+label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
+textarea, input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace; transition: .2s; }
+textarea:focus, input[type="text"]:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.15); }
+textarea { resize: vertical; min-height: 48px; }
+.row { display: flex; gap: 12px; margin-bottom: 16px; }
+.row > * { flex: 1; }
+.btn { padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s; }
+.btn-primary { background: #1a73e8; color: #fff; }
+.btn-primary:hover { background: #1558b0; }
+.btn-secondary { background: #f0f0f0; color: #333; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn-group { display: flex; gap: 8px; margin-top: 12px; }
+.output-area { margin-top: 16px; }
+.output-area textarea { background: #fafafa; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; }
+.tag-ok { background: #e6f4ea; color: #1e7e34; }
+.tag-err { background: #fce8e6; color: #c5221f; }
+.hidden { display: none; }
+.status { font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ZJU WebVPN 编解码工具</h1>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="encode">编码 Encode</button>
+    <button class="tab" data-tab="decode">解码 Decode</button>
+  </div>
+
+  <div class="panel active" id="panel-encode">
+    <div class="row">
+      <div>
+        <label for="encode-url">原始 URL</label>
+        <input type="text" id="encode-url" placeholder="https://www.cc98.org/" value="https://www.cc98.org/">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="encode-key">密钥</label>
+        <select id="encode-key" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+          <option value="old">旧密钥 (wrdvpnisthebest!)</option>
+          <option value="new">新密钥 (Wxzxvpn2023key@$)</option>
+        </select>
+      </div>
+      <div>
+        <label for="encode-host">VPN 主机</label>
+        <input type="text" id="encode-host" value="webvpn.zju.edu.cn">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btn-encode">编码</button>
+      <button class="btn btn-secondary" id="btn-copy-encode" disabled>复制结果</button>
+    </div>
+    <div class="output-area">
+      <label for="encode-result">WebVPN URL</label>
+      <textarea id="encode-result" rows="2" readonly placeholder="编码后的 URL 将显示在这里"></textarea>
+      <div class="status hidden" id="encode-status"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-decode">
+    <div class="row">
+      <div>
+        <label for="decode-url">WebVPN URL</label>
+        <input type="text" id="decode-url" placeholder="https://webvpn.zju.edu.cn/https/77726476706e69737468656265737421e7e056d22433310830079bab" value="https://webvpn.zju.edu.cn/https/77726476706e69737468656265737421e7e056d22433310830079bab">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btn-decode">解码</button>
+      <button class="btn btn-secondary" id="btn-copy-decode" disabled>复制结果</button>
+    </div>
+    <div class="output-area">
+      <label for="decode-result">原始 URL</label>
+      <textarea id="decode-result" rows="2" readonly placeholder="解码后的 URL 将显示在这里"></textarea>
+      <div class="status hidden" id="decode-status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// AES-128 纯 JS 实现 (ECB 单块加密)
+const AES_SBOX = [
+  0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+  0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+  0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+  0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+  0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+  0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+  0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+  0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+  0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+  0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+  0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+  0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+  0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+  0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+  0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+  0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+];
+
+const AES_RCON = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+
+function xtime(a) { return ((a << 1) ^ ((a >> 7) * 0x1b)) & 0xff; }
+
+function aesKeyExpansion(key) {
+  const nk = 4, nb = 4, nr = 10;
+  const w = new Uint8Array(nb * (nr + 1) * 4);
+  for (let i = 0; i < 4 * nk; i++) w[i] = key[i];
+  for (let i = nk; i < nb * (nr + 1); i++) {
+    let temp = w.slice((i - 1) * 4, i * 4);
+    if (i % nk === 0) {
+      [temp[0], temp[1], temp[2], temp[3]] = [temp[1], temp[2], temp[3], temp[0]];
+      for (let j = 0; j < 4; j++) temp[j] = AES_SBOX[temp[j]];
+      temp[0] ^= AES_RCON[i / nk - 1];
+    }
+    for (let j = 0; j < 4; j++) temp[j] ^= w[(i - nk) * 4 + j];
+    for (let j = 0; j < 4; j++) w[i * 4 + j] = temp[j];
+  }
+  return { w, nr };
+}
+
+function subWord(w) { for (let i = 0; i < 4; i++) w[i] = AES_SBOX[w[i]]; }
+
+function addRoundKey(state, w, r) {
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      state[j][i] ^= w[(r * 4 + i) * 4 + j];
+}
+
+function subBytes(state) {
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      state[i][j] = AES_SBOX[state[i][j]];
+}
+
+function shiftRows(state) {
+  [state[1][0], state[1][1], state[1][2], state[1][3]] = [state[1][1], state[1][2], state[1][3], state[1][0]];
+  [state[2][0], state[2][1], state[2][2], state[2][3]] = [state[2][2], state[2][3], state[2][0], state[2][1]];
+  [state[3][0], state[3][1], state[3][2], state[3][3]] = [state[3][3], state[3][0], state[3][1], state[3][2]];
+}
+
+function mixColumns(state) {
+  for (let i = 0; i < 4; i++) {
+    const a = [state[0][i], state[1][i], state[2][i], state[3][i]];
+    state[0][i] = xtime(a[0]) ^ (xtime(a[1]) ^ a[1]) ^ a[2] ^ a[3];
+    state[1][i] = a[0] ^ xtime(a[1]) ^ (xtime(a[2]) ^ a[2]) ^ a[3];
+    state[2][i] = a[0] ^ a[1] ^ xtime(a[2]) ^ (xtime(a[3]) ^ a[3]);
+    state[3][i] = (xtime(a[0]) ^ a[0]) ^ a[1] ^ a[2] ^ xtime(a[3]);
+  }
+}
+
+function aesEncryptBlock(block, key) {
+  const { w, nr } = key;
+  const state = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      state[j][i] = block[i * 4 + j];
+
+  addRoundKey(state, w, 0);
+
+  for (let round = 1; round < nr; round++) {
+    subBytes(state);
+    shiftRows(state);
+    mixColumns(state);
+    addRoundKey(state, w, round);
+  }
+
+  subBytes(state);
+  shiftRows(state);
+  addRoundKey(state, w, nr);
+
+  const out = new Uint8Array(16);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      out[i * 4 + j] = state[j][i];
+  return out;
+}
+
+// CFB-128 mode (segment_size = 128)
+function aesCfbEncrypt(plaintext, keyBytes, iv) {
+  const key = aesKeyExpansion(keyBytes);
+  const blocks = [];
+  let reg = new Uint8Array(iv);
+  for (let i = 0; i < plaintext.length; i += 16) {
+    const e = aesEncryptBlock(reg, key);
+    const chunk = plaintext.slice(i, Math.min(i + 16, plaintext.length));
+    const out = new Uint8Array(chunk.length);
+    for (let j = 0; j < chunk.length; j++) out[j] = chunk[j] ^ e[j];
+    blocks.push(out);
+    reg = new Uint8Array(16);
+    reg.set(out);
+  }
+  const result = new Uint8Array(plaintext.length);
+  let offset = 0;
+  for (const b of blocks) { result.set(b, offset); offset += b.length; }
+  return result;
+}
+
+function aesCfbDecrypt(ciphertext, keyBytes, iv) {
+  const key = aesKeyExpansion(keyBytes);
+  const blocks = [];
+  let reg = new Uint8Array(iv);
+  for (let i = 0; i < ciphertext.length; i += 16) {
+    const e = aesEncryptBlock(reg, key);
+    const chunk = ciphertext.slice(i, Math.min(i + 16, ciphertext.length));
+    const out = new Uint8Array(chunk.length);
+    for (let j = 0; j < chunk.length; j++) out[j] = chunk[j] ^ e[j];
+    blocks.push(out);
+    reg = new Uint8Array(16);
+    reg.set(chunk);
+  }
+  const result = new Uint8Array(ciphertext.length);
+  let offset = 0;
+  for (const b of blocks) { result.set(b, offset); offset += b.length; }
+  return result;
+}
+
+// === 编解码逻辑 ===
+const OLD_KEY = new Uint8Array([119,114,100,118,112,110,105,115,116,104,101,98,101,115,116,33]); // "wrdvpnisthebest!"
+const NEW_KEY = new Uint8Array([87,120,122,120,118,112,110,50,48,50,51,107,101,121,64,36]); // "Wxzxvpn2023key@$"
+
+const KEY_MAP = { old: OLD_KEY, new: NEW_KEY };
+
+// TextEncoder 的 UTF-8 编码
+function strToBytes(s) { return new TextEncoder().encode(s); }
+function bytesToStr(b) { return new TextDecoder().decode(b); }
+
+function bytesToHex(b) {
+  return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(h) {
+  const r = new Uint8Array(h.length / 2);
+  for (let i = 0; i < r.length; i++) r[i] = parseInt(h.substr(i * 2, 2), 16);
+  return r;
+}
+
+function encodeWebvpn(url, keyType, vpnHost) {
+  const parsed = new URL(url);
+  const scheme = parsed.protocol.slice(0, -1); // "https:"
+  const host = parsed.host; // "www.cc98.org"
+  const path = parsed.pathname || '/';
+  const query = parsed.search || '';
+  const fragment = parsed.hash || '';
+  const key = KEY_MAP[keyType];
+  if (!key) throw new Error('Unsupported key type: ' + keyType);
+
+  const ct = aesCfbEncrypt(strToBytes(host), key, key);
+  const encodedHost = bytesToHex(key) + bytesToHex(ct);
+  return `https://${vpnHost}/${scheme}/${encodedHost}${path}${query}${fragment}`;
+}
+
+function decodeWebvpn(url) {
+  const parsed = new URL(url);
+  const m = parsed.pathname.match(/^\/([^/]+)\/([0-9a-fA-F]+)(.*)$/);
+  if (!m) throw new Error('Cannot parse WebVPN URL path: ' + parsed.pathname);
+  const scheme = m[1];
+  const fullHex = m[2];
+  const restPath = m[3] + (parsed.search || '') + (parsed.hash || '');
+
+  for (const [name, key] of Object.entries(KEY_MAP)) {
+    const keyHexLen = key.length * 2;
+    if (fullHex.length < keyHexLen) continue;
+    if (fullHex.slice(0, keyHexLen).toLowerCase() !== bytesToHex(key).toLowerCase()) continue;
+    const ct = hexToBytes(fullHex.slice(keyHexLen));
+    try {
+      const pt = aesCfbDecrypt(ct, key, key);
+      const host = bytesToStr(pt);
+      if (host.includes('.')) return `${scheme}://${host}${restPath}`;
+    } catch (_) {}
+  }
+
+  // fallback
+  for (const [name, key] of Object.entries(KEY_MAP)) {
+    try {
+      const ct = hexToBytes(fullHex);
+      const pt = aesCfbDecrypt(ct, key, key);
+      const host = bytesToStr(pt);
+      if (host.includes('.')) return `${scheme}://${host}${restPath}`;
+    } catch (_) {}
+  }
+
+  throw new Error('Cannot decode WebVPN URL, unknown key');
+}
+
+// === UI ===
+const $ = id => document.getElementById(id);
+
+function showStatus(id, ok, msg) {
+  const el = $(id);
+  const tag = document.createElement('span');
+  tag.className = `tag ${ok ? 'tag-ok' : 'tag-err'}`;
+  tag.textContent = ok ? 'OK' : 'ERROR';
+  el.className = 'status';
+  el.replaceChildren(tag, document.createTextNode(` ${msg}`));
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    $(`panel-${tab.dataset.tab}`).classList.add('active');
+  });
+});
+
+// Encode
+$('btn-encode').addEventListener('click', () => {
+  const resultEl = $('encode-result');
+  const statusEl = $('encode-status');
+  try {
+    const result = encodeWebvpn(
+      $('encode-url').value.trim(),
+      $('encode-key').value,
+      $('encode-host').value.trim()
+    );
+    resultEl.value = result;
+    $('btn-copy-encode').disabled = false;
+    showStatus('encode-status', true, '编码成功');
+  } catch (e) {
+    resultEl.value = '';
+    $('btn-copy-encode').disabled = true;
+    showStatus('encode-status', false, e.message);
+  }
+});
+
+// Decode
+$('btn-decode').addEventListener('click', () => {
+  const resultEl = $('decode-result');
+  try {
+    const result = decodeWebvpn($('decode-url').value.trim());
+    resultEl.value = result;
+    $('btn-copy-decode').disabled = false;
+    showStatus('decode-status', true, '解码成功');
+  } catch (e) {
+    resultEl.value = '';
+    $('btn-copy-decode').disabled = true;
+    showStatus('decode-status', false, e.message);
+  }
+});
+
+// Copy
+function setupCopy(btnId, textareaId, statusId) {
+  $(btnId).addEventListener('click', async () => {
+    $(textareaId).select();
+    try {
+      await navigator.clipboard.writeText($(textareaId).value);
+      showStatus(statusId, true, '已复制到剪贴板');
+    } catch {
+      showStatus(statusId, false, '自动复制失败，结果已选中，请按 ⌘C（Mac）或 Ctrl+C 复制');
+    }
+  });
+}
+
+setupCopy('btn-copy-encode', 'encode-result', 'encode-status');
+setupCopy('btn-copy-decode', 'decode-result', 'decode-status');
+
+// Enter shortcut
+$('encode-url').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-encode').click(); });
+$('decode-url').addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-decode').click(); });
+</script>
+</body>
+</html>

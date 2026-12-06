@@ -24,13 +24,15 @@ theme:
         name: Switch to light
 
 nav:
-  - Homepage: index.md
-  - Sub-websites1: content.md
-  - Sub-websites2: catalogue.md
-  - Sub-websites3: sub-websites.md
+  - 首页: index.md
+  - 学习笔记:
+      - 内容目录: study-notes/notes-catalogue.md
+      - 笔记总览: study-notes/notes-content.md
+  - 通用工具: general-tools/general-tools.md
 
 exclude_docs: |
   /codex-migration.md
+  /website-operations-guide.md
 
 extra_css:
   - stylesheets/extra.css

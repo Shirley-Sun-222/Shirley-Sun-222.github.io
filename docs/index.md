@@ -1,11 +1,5 @@
-# Homepage
+# 首页
 
-Welcome to Shirley's NoteBook
-
-This is the homepage of Shirley's NoteBook.
-
-## What you can find here
-
-- Content notes
-- A structured catalogue
-- Links to sub-websites
+欢迎来到我的笔记本，你可以称呼我为 Shirley / 雪梨🍐
+不知道之后会用这个笔记本干些什么？
+也许是笔记资料分享、通用工具分享、照片分享以及一些心得随笔？
