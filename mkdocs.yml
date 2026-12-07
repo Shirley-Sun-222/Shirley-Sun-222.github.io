@@ -29,6 +29,12 @@ nav:
       - 内容目录: study-notes/notes-catalogue.md
       - 笔记总览: study-notes/notes-content.md
   - 通用工具: general-tools/general-tools.md
+  - 摄影分享:
+      - 风光: photo/landscape.md
+      - 人像: photo/portrait.md
+      - 旅游攻略: photo/travel-guides.md
+      - 人像策划案: photo/portrait-plan.md
+
 
 exclude_docs: |
   /codex-migration.md
