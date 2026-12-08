@@ -1,0 +1,2 @@
+# PDF.js character maps are packed binary resources, not text.
+docs/assets/pdfjs/web/cmaps/*.bcmap binary

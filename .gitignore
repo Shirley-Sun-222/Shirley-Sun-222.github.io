@@ -1,10 +1,19 @@
 .venv/
 site/
 __pycache__/
+.pytest_cache
 *.pyc
 .claude/
+.agents/
+.github/
+.zed/
+
 
 # Local files
 .DS_Store
 /.zed/settings.json
 /docs/website-operations-guide.md
+PROGRESS.md
+AGENTS.md
+CLAUDE.md
+prompt.md
