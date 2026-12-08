@@ -1,0 +1,21 @@
+@media not (forced-colors: active) {
+  :root {
+    --toolbar-bg-color: light-dark(#eeedf5, #2d2b40);
+    --toolbar-icon-bg-color: light-dark(#554684, #d5ccff);
+  }
+}
+
+/* Keep the overflow menu (including Print and Save) onscreen on phones. */
+@media (max-width: 420px) {
+  #editorStamp,
+  #editorInk {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  #editorFreeText,
+  #editorModeSeparator {
+    display: none;
+  }
+}

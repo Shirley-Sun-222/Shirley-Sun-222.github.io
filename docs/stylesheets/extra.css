@@ -8,3 +8,29 @@
 .md-search {
   order: 2;
 }
+
+.travel-pdf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.travel-pdf-reader {
+  display: block;
+  width: 100%;
+  height: clamp(22rem, 78vh, 48rem);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.25rem;
+  color-scheme: light dark;
+}
+
+/* Match Material's desktop breakpoint to leave the mobile drawer alone. */
+@media screen and (min-width: 76.25em) {
+  .md-main__inner > .md-sidebar--primary {
+    width: 8.5rem;
+  }
+
+  .md-main__inner > .md-sidebar--secondary {
+    width: 8rem;
+  }
+}

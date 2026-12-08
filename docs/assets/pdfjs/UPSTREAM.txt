@@ -1,0 +1,11 @@
+Mozilla PDF.js 6.5.438 (official legacy distribution)
+
+https://github.com/mozilla/pdf.js/releases/tag/v6.5.438
+Archive: pdfjs-6.5.438-legacy-dist.zip
+SHA-256: 55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844
+
+This copy omits the sample PDF and source maps. The viewer entry point loads
+the site's travel-reader.js and travel-reader.css and only permits same-site
+network requests, besides local blob/data URLs. When upgrading, verify the
+new archive against its published digest, retain all included licenses, and
+reapply/test the entry-point changes and site additions.
