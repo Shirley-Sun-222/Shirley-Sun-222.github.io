@@ -1,8 +1,9 @@
-site_name: Shirley's NoteBook
+site_name: Shirley的随想录
 site_description: Welcome to Shirley's NoteBook
 
 theme:
   name: material
+  language: zh
   custom_dir: overrides
   features:
     - navigation.tabs
@@ -35,7 +36,8 @@ nav:
       - 人像: photo/portrait.md
       - 旅游攻略: photo/travel-guides.md
       - 人像策划案: photo/portrait-plan.md
-
+  - 心得随笔:
+      - 占位1: thoughts-essays/thoughts-essays1.md
 
 exclude_docs: |
   /codex-migration.md
