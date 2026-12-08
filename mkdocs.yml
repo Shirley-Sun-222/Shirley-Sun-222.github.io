@@ -42,3 +42,6 @@ exclude_docs: |
 
 extra_css:
   - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/photo-watermark.js
