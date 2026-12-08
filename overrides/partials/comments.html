@@ -1,0 +1,24 @@
+{% if page and page.file %}
+  {% set engagement = config.extra.page_engagement %}
+  {% set is_home = page.file.src_uri == "index.md" %}
+  {% set page_path = "/" if is_home else "/" ~ page.url %}
+  {% if page.meta.views is not sameas false and engagement.goatcounter %}
+    <p class="page-view-count" hidden
+       data-page-views="{{ engagement.goatcounter | e }}"
+       data-page-path="{{ page_path | e }}"
+       data-site-origin="{{ engagement.origin | e }}"
+       data-view-label="{{ '首页浏览' if is_home else '本页浏览' }}"></p>
+  {% endif %}
+  {% if not is_home and page.meta.comments is not sameas false %}
+    {% set giscus = engagement.giscus %}
+    <section hidden aria-labelledby="page-comments-title"
+             data-page-comments data-site-origin="{{ engagement.origin | e }}"
+             data-page-path="{{ page_path | e }}"
+             data-repo="{{ giscus.repo | e }}" data-repo-id="{{ giscus.repo_id | e }}"
+             data-category="{{ giscus.category | e }}" data-category-id="{{ giscus.category_id | e }}">
+      <h2 id="page-comments-title">评论</h2>
+      <p>留言会公开显示在 GitHub Discussions，发表评论需要 GitHub 账号。</p>
+      <div class="giscus"></div>
+    </section>
+  {% endif %}
+{% endif %}

@@ -3,6 +3,7 @@ site_description: Welcome to Shirley's NoteBook
 
 theme:
   name: material
+  custom_dir: overrides
   features:
     - navigation.tabs
     - navigation.sections
@@ -45,3 +46,14 @@ extra_css:
 
 extra_javascript:
   - javascripts/photo-watermark.js
+  - javascripts/page-engagement.js
+
+extra:
+  page_engagement:
+    origin: https://shirley-sun-222.github.io
+    goatcounter: https://shirley-sun.goatcounter.com
+    giscus:
+      repo: Shirley-Sun-222/Shirley-Sun-222.github.io
+      repo_id: R_kgDOTmIGdg
+      category: 网站评论
+      category_id: DIC_kwDOTmIGds4DM836
